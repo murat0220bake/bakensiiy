@@ -1,0 +1,47 @@
+import json
+import sys
+from pathlib import Path
+
+DATA = Path("weeks.json")
+
+
+def load():
+    return json.loads(DATA.read_text()) if DATA.exists() else []
+
+
+def save(rows):
+    DATA.write_text(json.dumps(rows, indent=2))
+
+
+def add_week(week, volume, fees, aura):
+    rows = load()
+    rows.append({"week": week, "volume": volume,
+                 "fees": fees, "aura": aura})
+    save(rows)
+
+
+def stats():
+    for r in load():
+        aura_per_1k = r["aura"] / r["volume"] * 1000
+        cost_per_aura = r["fees"] / r["aura"] if r["aura"] else 0
+        print(f"Week {r['week']}: {aura_per_1k:.2f} AURA per $1k, "
+              f"${cost_per_aura:.3f} per AURA")
+
+
+def drop_value(my_aura, total_aura, supply, price, tge_share=0.3):
+    share = my_aura / total_aura
+    tokens = supply * tge_share * share
+    return tokens, tokens * price
+
+
+if __name__ == "__main__":
+    cmd = sys.argv[1] if len(sys.argv) > 1 else "stats"
+    if cmd == "add":
+        w, v, f, a = sys.argv[2:6]
+        add_week(int(w), float(v), float(f), float(a))
+    elif cmd == "stats":
+        stats()
+    elif cmd == "drop":
+        my, total, supply, price = map(float, sys.argv[2:6])
+        t, usd = drop_value(my, total, supply, price)
+        print(f"~{t:,.0f} tokens, ~${usd:,.2f}")
